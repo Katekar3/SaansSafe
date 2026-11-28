@@ -1,0 +1,8 @@
+fastapi==0.165.0
+google-genai==3.6.1
+httpx==0.29.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
+uvicorn[standard]==0.54.0
+pytest==9.2.0
+pytest-asyncio==1.5.0

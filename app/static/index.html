@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Urban Air Quality Assistant helps families manage winter smog and urban air pollution with live AQI, 24-hour forecasts, and tailored household guidance.">
+  <title>Urban Air Quality Assistant</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22c4-4 6-7.5 6-11a6 6 0 1 0-12 0c0 3.5 2 7 6 11z"></path>
+            <path d="M9.5 11.5c1.5 1.5 3.5 1.5 5 0"></path>
+          </svg>
+        </span>
+        <div>
+          <h1>Urban Air Quality Assistant</h1>
+          <p class="subtitle">Calm, practical daily guidance for winter smog &amp; urban pollution</p>
+        </div>
+      </div>
+      <p class="header-disclaimer" role="note">
+        General guidance only — not medical advice.
+      </p>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-layout" tabindex="-1">
+    <div id="status-region" class="status-banner" role="status" aria-live="polite" hidden></div>
+    <div id="error-region" class="error-banner" role="alert" aria-live="assertive" hidden></div>
+
+    <section class="card location-card" aria-labelledby="location-heading">
+      <div class="section-header">
+        <h2 id="location-heading">1. Choose your location</h2>
+        <p class="section-hint">Search a city or use your device location for live US AQI and a 24-hour outlook.</p>
+      </div>
+
+      <form id="city-search-form" class="search-row" novalidate>
+        <div class="field-group grow">
+          <label for="city-input">City or neighborhood</label>
+          <input
+            id="city-input"
+            name="city"
+            type="text"
+            minlength="2"
+            maxlength="100"
+            autocomplete="address-level2"
+            placeholder="e.g., Lahore, Delhi, London, Salt Lake City"
+            required
+          >
+        </div>
+        <div class="search-actions">
+          <button id="search-btn" type="submit" class="btn btn-primary">Search City</button>
+          <button id="geolocate-btn" type="button" class="btn btn-secondary">Use My Location</button>
+        </div>
+      </form>
+
+      <div id="city-matches" class="city-matches" aria-label="Matching cities" hidden></div>
+    </section>
+
+    <section id="aqi-section" class="card aqi-card" aria-labelledby="aqi-heading" hidden>
+      <div class="section-header row-between">
+        <div>
+          <h2 id="aqi-heading">Live Air Quality &amp; 24-Hour Outlook</h2>
+          <p id="aqi-location-label" class="section-hint"></p>
+        </div>
+        <span id="aqi-meta-badge" class="meta-pill"></span>
+      </div>
+
+      <div class="aqi-hero">
+        <div id="aqi-badge" class="aqi-badge" data-category="moderate">
+          <div id="aqi-icon-slot" class="aqi-icon" aria-hidden="true"></div>
+          <div class="aqi-score-block">
+            <span class="aqi-label">US AQI</span>
+            <strong id="aqi-value" class="aqi-value">--</strong>
+          </div>
+          <div class="aqi-category-block">
+            <span id="aqi-category-text" class="aqi-category-text">--</span>
+            <p id="aqi-health-message" class="aqi-health-message"></p>
+          </div>
+        </div>
+
+        <dl class="pollutants-grid" aria-label="Current pollutant concentrations">
+          <div class="pollutant-tile">
+            <dt>PM2.5</dt>
+            <dd id="val-pm25">--</dd>
+          </div>
+          <div class="pollutant-tile">
+            <dt>PM10</dt>
+            <dd id="val-pm10">--</dd>
+          </div>
+          <div class="pollutant-tile">
+            <dt>NO&#8322;</dt>
+            <dd id="val-no2">--</dd>
+          </div>
+          <div class="pollutant-tile">
+            <dt>O&#8323;</dt>
+            <dd id="val-o3">--</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="forecast-block" aria-labelledby="forecast-heading">
+        <div class="row-between forecast-header">
+          <h3 id="forecast-heading">Next 24 Hours (US AQI)</h3>
+          <div id="forecast-summary-pills" class="summary-pills"></div>
+        </div>
+        <div id="forecast-bars" class="forecast-bars" role="list" aria-label="Hourly AQI forecast for the next 24 hours"></div>
+      </div>
+    </section>
+
+    <section class="card profile-card" aria-labelledby="profile-heading">
+      <div class="section-header">
+        <h2 id="profile-heading">2. Household Profile</h2>
+        <p class="section-hint">Tailor routines, indoor protection, and lower-emission swaps to your household.</p>
+      </div>
+
+      <form id="profile-form" class="profile-form">
+        <fieldset class="fieldset-box">
+          <legend>Household members &amp; home setup</legend>
+          <div class="checkbox-grid">
+            <label class="check-item" for="has-children">
+              <input id="has-children" name="has_children" type="checkbox">
+              <span>Children at home</span>
+            </label>
+            <label class="check-item" for="has-elderly">
+              <input id="has-elderly" name="has_elderly" type="checkbox">
+              <span>Older adults (65+)</span>
+            </label>
+            <label class="check-item" for="has-sensitive">
+              <input id="has-sensitive" name="has_sensitive_members" type="checkbox">
+              <span>Asthma or respiratory sensitivity</span>
+            </label>
+            <label class="check-item" for="work-from-home">
+              <input id="work-from-home" name="work_from_home" type="checkbox">
+              <span>Work or study from home</span>
+            </label>
+            <label class="check-item" for="has-purifier">
+              <input id="has-purifier" name="has_air_purifier" type="checkbox">
+              <span>HEPA air purifier available</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="select-grid">
+          <div class="field-group">
+            <label for="commute-mode">Primary commute mode</label>
+            <select id="commute-mode" name="commute_mode">
+              <option value="public_transit">Public transit (bus / metro / rail)</option>
+              <option value="car">Private car</option>
+              <option value="motorbike">Motorbike / scooter</option>
+              <option value="walk_cycle">Walk or bicycle</option>
+              <option value="mixed">Mixed modes</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="cooking-fuel">Primary cooking fuel</label>
+            <select id="cooking-fuel" name="cooking_fuel">
+              <option value="natural_gas_lpg">Natural gas / LPG</option>
+              <option value="electric_induction">Electric / induction</option>
+              <option value="wood_coal_biomass">Wood / coal / biomass</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <button id="advice-btn" type="submit" class="btn btn-primary">
+            Get Personalized Action Plan
+          </button>
+          <p id="profile-location-note" class="section-hint">Select a city or use your location first.</p>
+        </div>
+      </form>
+    </section>
+
+    <section id="advice-section" class="card advice-card" aria-labelledby="advice-heading" hidden>
+      <div class="section-header row-between">
+        <div>
+          <h2 id="advice-heading">3. Personalized Daily Plan</h2>
+          <p id="advice-summary" class="advice-summary"></p>
+        </div>
+        <span id="advice-source-pill" class="meta-pill"></span>
+      </div>
+
+      <div class="advice-subsection">
+        <h3>Daily Routine</h3>
+        <div id="routine-list" class="tips-grid"></div>
+      </div>
+
+      <div class="advice-subsection">
+        <h3>Indoor Air Hacks</h3>
+        <div id="indoor-list" class="tips-grid"></div>
+      </div>
+
+      <div class="advice-subsection">
+        <h3>Sustainable Alternatives</h3>
+        <div id="sustainable-list" class="tips-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="disclaimer-box" role="note">
+        <strong>Health Notice:</strong> Information provided by Urban Air Quality Assistant is general environmental guidance and is <strong>not medical advice</strong>. Consult a qualified healthcare professional for asthma action plans or respiratory symptoms.
+      </p>
+      <p class="footer-meta">Live air quality &amp; geocoding powered by Open-Meteo.</p>
+    </div>
+  </footer>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
