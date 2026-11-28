@@ -92,7 +92,7 @@ class Settings(BaseSettings):
 
     # Groq configuration (secret only from env var)
     groq_api_key: SecretStr | None = None
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"
     groq_timeout_seconds: float = Field(default=12.0, gt=0.5, le=60.0)
 
     # Open-Meteo endpoints

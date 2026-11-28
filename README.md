@@ -1,15 +1,18 @@
-# Urban Air Quality Assistant
+# SaansSafe — Urban Air Quality Assistant
 
-A production-ready web application that helps families and communities navigate severe winter smog and urban air pollution with live air quality telemetry, 24-hour outlooks, and personalized, lower-emission daily action plans.
+A production-ready web app that helps families and communities navigate severe winter smog and urban air pollution. It combines live air quality data, a 24-hour outlook, and a GenAI-powered daily plan tailored to the household, with the estimated impact of every recommendation explained.
+
+**Live demo:** _add your deployed URL here_
 
 ## Features
 
-- **City Geocoding & Browser Geolocation**: Search cities globally or use your device's location via the Open-Meteo Geocoding API (no API key required).
-- **Live Air Quality & 24-Hour Forecast**: Displays US AQI, EPA category with icon + text indicators, PM2.5, PM10, NO2, O3, and a 24-hour forecast summary (peak AQI, lowest AQI, best outdoor/ventilation window, and trend).
-- **Household-Tailored Action Plans**: Personalizes guidance for children, older adults, asthma/respiratory-sensitive members, commute mode, cooking fuel, work-from-home status, and HEPA air purifier availability.
-- **Strict Structured Gemini Advice + Deterministic Fallback**: Uses the official `google-genai` SDK with Pydantic-validated JSON output. Automatically falls back to deterministic category- and profile-aware guidance if Gemini is unconfigured, times out, or returns invalid output — never exposing raw errors.
-- **Security & Efficiency**: Per-IP sliding-window rate limiting, strict Pydantic v2 validation, prompt-injection sanitization, defensive HTTP security headers (CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`), restrictive CORS, `textContent`-only DOM rendering, shared `httpx.AsyncClient` with retries, and TTL caching.
-- **Accessible & Lightweight UI**: Plain HTML/CSS/JS with zero build steps, WCAG AA color contrast, non-color status cues, keyboard navigation, ARIA live regions, and `prefers-reduced-motion` support.
+- **Location search & geolocation:** search any city or use device location (Open-Meteo Geocoding API, no key required).
+- **Live air quality & 24-hour outlook:** US AQI, EPA category with icon and text, PM2.5, PM10, NO2, O3, plus peak AQI, lowest AQI, best outdoor/ventilation window and trend.
+- **Household-tailored plans:** adapts to children, older adults, asthma/respiratory sensitivity, commute mode, cooking fuel, work-from-home status and HEPA purifier availability.
+- **Daily routine, indoor air hacks and sustainable alternatives:** every tip includes the action, the reason, and an honestly labeled estimate of its impact.
+- **GenAI with a resilient provider chain:** Groq (primary) → Gemini (optional backup) → deterministic rule-based guidance. Output is strict JSON validated by Pydantic, so the app never shows a raw error. The UI badge shows which source produced the plan.
+- **Security & efficiency:** per-IP sliding-window rate limiting, strict input validation, prompt-injection sanitization, security headers (CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`), restrictive CORS, `textContent`-only DOM rendering, a shared async HTTP client with retries and backoff, and TTL caching.
+- **Accessible & lightweight UI:** plain HTML/CSS/JS with no build step, WCAG AA contrast, non-color status cues, keyboard navigation, ARIA live regions and `prefers-reduced-motion` support.
 
 ## Architecture
 
@@ -39,16 +42,15 @@ A production-ready web application that helps families and communities navigate 
 |  Geocode & AQI TTL caches  |            |  Sanitizer · Fallback   |
 +-------------+--------------+            +------------+------------+
               |                                        |
-              v                                        v
+              v                            primary → secondary → rules
 +----------------------------+            +-------------------------+
-|  clients/open_meteo.py     |            |  clients/gemini.py      |
-|  Shared httpx.AsyncClient  |            |  google-genai async SDK |
-|  Timeouts & exponential    |            |  Strict JSON schema     |
-|  backoff retries           |            |  + timeout guard        |
+|  clients/open_meteo.py     |            |  clients/groq.py        |
+|  Shared httpx.AsyncClient  |            |  clients/gemini.py      |
+|  Timeouts & backoff retries|            |  (LLMClient interface)  |
 +-------------+--------------+            +------------+------------+
               |                                        |
               v                                        v
-     Open-Meteo APIs (No Key)                 Google Gemini API
+     Open-Meteo APIs (No Key)               Groq API / Google Gemini API
 ```
 
 ## Local Setup
@@ -71,7 +73,7 @@ A production-ready web application that helps families and communities navigate 
    ```bash
    cp .env.example .env
    ```
-   Add your `GEMINI_API_KEY` in `.env` (optional: if omitted, the app cleanly serves deterministic rule-based guidance).
+   Add your `GROQ_API_KEY` (free key from the Groq console). `GEMINI_API_KEY` is optional and used as a backup. If no key is set, the app serves deterministic rule-based guidance.
 
 4. **Run the server**:
    ```bash
@@ -83,70 +85,69 @@ A production-ready web application that helps families and communities navigate 
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | *(unset)* | Google Gemini API key (required only for live AI advice; never exposed to frontend) |
+| `LLM_PROVIDER` | `groq` | Primary provider: `groq` or `gemini`. The other one is used as backup if its key is set |
+| `GROQ_API_KEY` | *(unset)* | Groq API key (server-side only, never exposed to the frontend) |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Groq model ID |
+| `GROQ_TIMEOUT_SECONDS` | `12.0` | Timeout before moving to the next provider |
+| `GEMINI_API_KEY` | *(unset)* | Optional Google Gemini API key for backup advice |
 | `GEMINI_MODEL` | `gemini-3.8-flash` | Primary Gemini model ID |
-| `GEMINI_FALLBACK_MODEL` | *(unset)* | Optional secondary Gemini model ID tried if the primary model keeps failing |
-| `GEMINI_TIMEOUT_SECONDS` | `12.0` | Timeout before falling back to deterministic advice |
-| `ENVIRONMENT` | `production` | `development`, `production`, or `test` (`docs` enabled only in `development`) |
+| `GEMINI_FALLBACK_MODEL` | *(unset)* | Optional second Gemini model tried if the primary keeps failing |
+| `GEMINI_TIMEOUT_SECONDS` | `12.0` | Gemini request timeout |
+| `ENVIRONMENT` | `production` | `development`, `production` or `test` (API docs are enabled only in `development`) |
 | `LOG_LEVEL` | `INFO` | Structured JSON log level |
-| `PORT` | `8080` | Listening port (set automatically by Cloud Run) |
+| `PORT` | `8080` | Listening port |
 | `ALLOWED_ORIGINS` | *(empty)* | Comma-separated CORS origins (empty restricts to same-origin) |
 | `RATE_LIMIT_REQUESTS` | `60` | Max requests per IP per window |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Sliding rate-limit window in seconds |
-| `AQI_CACHE_TTL_SECONDS` | `600` | In-memory cache TTL for live AQI responses |
-| `GEOCODE_CACHE_TTL_SECONDS` | `3600` | In-memory cache TTL for geocoding lookups |
-| `ADVICE_CACHE_TTL_SECONDS` | `1800` | In-memory cache TTL for Gemini advice keyed by `sha256(category + profile)` |
+| `AQI_CACHE_TTL_SECONDS` | `600` | Cache TTL for live AQI responses |
+| `GEOCODE_CACHE_TTL_SECONDS` | `3600` | Cache TTL for geocoding lookups |
+| `ADVICE_CACHE_TTL_SECONDS` | `1800` | Cache TTL for advice, keyed by `sha256(AQI category + profile)` |
 
 ## Running Tests
 
-All external HTTP and Gemini calls are mocked in the test suite:
+All external HTTP and LLM calls are mocked, so the suite needs no API keys and uses no quota:
 
 ```bash
 pytest -v
 ```
 
-## Deploying to Google Cloud Run
+## Deployment
 
-1. **Authenticate and configure your GCP project**:
-   ```bash
-   gcloud auth login
-   gcloud config set project YOUR_GCP_PROJECT_ID
-   gcloud services enable run.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com secretmanager.googleapis.com
-   ```
+### Vercel
 
-2. **Store `GEMINI_API_KEY` in Secret Manager** (recommended):
-   ```bash
-   printf '%s' "YOUR_GEMINI_API_KEY" | gcloud secrets create gemini-api-key --data-file=-
-   ```
-   Grant the Cloud Run runtime service account access to the secret:
-   ```bash
-   PROJECT_NUMBER=$(gcloud projects describe YOUR_GCP_PROJECT_ID --format="value(projectNumber)")
-   gcloud secrets add-iam-policy-binding gemini-api-key \
-     --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
-     --role="roles/secretmanager.secretAccessor"
-   ```
+1. Push the repository to GitHub and import it at `vercel.com/new`. Vercel detects the FastAPI app (`app/main.py`) automatically.
+2. Add environment variables in the project settings: `GROQ_API_KEY`, `GROQ_MODEL`, `LLM_PROVIDER=groq`.
+3. Deploy, then check `/health`.
 
-3. **Build and deploy directly from source to Cloud Run**:
-   ```bash
-   gcloud run deploy urban-air-quality-assistant \
-     --source . \
-     --region us-central1 \
-     --platform managed \
-     --allow-unauthenticated \
-     --port 8080 \
-     --cpu 1 \
-     --memory 512Mi \
-     --min-instances 0 \
-     --max-instances 5 \
-     --set-env-vars "ENVIRONMENT=production,LOG_LEVEL=INFO,GEMINI_MODEL=gemini-3.8-flash" \
-     --set-secrets "GEMINI_API_KEY=gemini-api-key:latest"
-   ```
+Note: the in-memory cache and rate limiter are per-instance on serverless platforms, so they reset more often than on a single server.
 
-4. **Verify deployment**:
-   ```bash
-   SERVICE_URL=$(gcloud run services describe urban-air-quality-assistant --region us-central1 --format="value(status.url)")
-   curl -s "${SERVICE_URL}/health"
-   ```
+### Google Cloud Run
+
+A production `Dockerfile` is included (slim image, non-root user, listens on `PORT`).
+
+```bash
+gcloud auth login
+gcloud config set project YOUR_GCP_PROJECT_ID
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com secretmanager.googleapis.com
+
+printf '%s' "YOUR_GROQ_API_KEY" | gcloud secrets create groq-api-key --data-file=-
+PROJECT_NUMBER=$(gcloud projects describe YOUR_GCP_PROJECT_ID --format="value(projectNumber)")
+gcloud secrets add-iam-policy-binding groq-api-key \
+  --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
+  --role="roles/secretmanager.secretAccessor"
+
+gcloud run deploy saanssafe \
+  --source . \
+  --region us-central1 \
+  --allow-unauthenticated \
+  --port 8080 \
+  --memory 512Mi \
+  --max-instances 5 \
+  --set-env-vars "ENVIRONMENT=production,LLM_PROVIDER=groq,GROQ_MODEL=openai/gpt-oss-120b" \
+  --set-secrets "GROQ_API_KEY=groq-api-key:latest"
+
+curl -s "$(gcloud run services describe saanssafe --region us-central1 --format='value(status.url)')/health"
+```
 
 ## Disclaimer
 
