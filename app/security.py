@@ -6,6 +6,7 @@ import ipaddress
 import math
 import re
 import time
+from typing import Final
 
 from fastapi import Request
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -24,7 +25,7 @@ _INJECTION_PHRASES_RE = re.compile(
 _SAFE_LOCATION_CHARS_RE = re.compile(r"[^\w\s,.\-/()'\u00C0-\u024F]")
 _MULTI_SPACE_RE = re.compile(r"\s+")
 
-SECURITY_HEADERS: list[tuple[bytes, bytes]] = [
+SECURITY_HEADERS: Final[tuple[tuple[bytes, bytes], ...]] = (
     (
         b"content-security-policy",
         (
@@ -44,7 +45,10 @@ SECURITY_HEADERS: list[tuple[bytes, bytes]] = [
     (b"x-frame-options", b"DENY"),
     (b"referrer-policy", b"strict-origin-when-cross-origin"),
     (b"permissions-policy", b"geolocation=(self), camera=(), microphone=()"),
-]
+    (b"strict-transport-security", b"max-age=63072000; includeSubDomains"),
+    (b"cross-origin-opener-policy", b"same-origin"),
+    (b"cross-origin-resource-policy", b"same-origin"),
+)
 
 
 def sanitize_prompt_text(

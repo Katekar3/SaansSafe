@@ -55,6 +55,9 @@ async def test_index_and_health_and_security_headers(
     assert home_resp.headers.get("x-content-type-options") == "nosniff"
     assert home_resp.headers.get("x-frame-options") == "DENY"
     assert home_resp.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
+    assert "max-age" in home_resp.headers.get("strict-transport-security", "")
+    assert home_resp.headers.get("cross-origin-opener-policy") == "same-origin"
+    assert home_resp.headers.get("cross-origin-resource-policy") == "same-origin"
 
     health_resp = await client.get("/health")
     assert health_resp.status_code == 200
