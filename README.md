@@ -53,6 +53,28 @@ A production-ready web app that helps families and communities navigate severe w
      Open-Meteo APIs (No Key)               Groq API / Google Gemini API
 ```
 
+## Project Structure
+
+```text
+app/
+  main.py                    # app factory, lifespan wiring, middleware, /health
+  config.py                  # settings and constants
+  security.py, cache.py      # rate limiter, security headers, TTL cache
+  routes/                    # HTTP layer (air_quality.py, advice.py)
+  services/
+    aqi_service.py           # AQI bands, 24h forecast summary
+    advice_service.py        # cache + provider chain orchestration
+    advice_prompt.py         # system prompt and prompt builder
+    fallback_advice.py       # deterministic rule-based advice
+  clients/
+    llm_interface.py         # LLMClient protocol and errors
+    groq.py, gemini.py       # LLM providers
+    open_meteo.py            # AQI and geocoding client
+  models/schemas.py          # Pydantic models
+  static/                    # index.html, style.css, app.js
+tests/                       # pytest suite (all external calls mocked)
+```
+
 ## Local Setup
 
 1. **Create and activate a Python 3.12 virtual environment**:
