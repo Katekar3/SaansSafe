@@ -2,7 +2,7 @@
 
 from typing import Protocol, runtime_checkable
 
-from app.models.schemas import GeminiAdvicePayload
+from app.models.schemas import AdvicePayload
 
 
 class LLMClientError(Exception):
@@ -24,15 +24,15 @@ class LLMClient(Protocol):
 
     async def generate_structured_advice(
         self, system_instruction: str, prompt: str
-    ) -> GeminiAdvicePayload:
-        """Generate structured advice JSON validated against GeminiAdvicePayload.
+    ) -> AdvicePayload:
+        """Generate structured advice JSON validated against AdvicePayload.
 
         Args:
             system_instruction: Provider-level system prompt.
             prompt: User-turn content with AQI data and household profile.
 
         Returns:
-            A validated GeminiAdvicePayload instance.
+            A validated AdvicePayload instance.
 
         Raises:
             LLMClientError: On API error, bad JSON, or schema validation failure.

@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 from app.clients.llm_interface import LLMClientError, LLMTimeoutError
 from app.config import Settings
-from app.models.schemas import GeminiAdvicePayload
+from app.models.schemas import AdvicePayload
 
 logger = logging.getLogger(__name__)
 
@@ -71,13 +71,13 @@ class GroqAdviceClient:
 
     async def generate_structured_advice(
         self, system_instruction: str, prompt: str
-    ) -> GeminiAdvicePayload:
+    ) -> AdvicePayload:
         """Request structured JSON advice from Groq, retrying only 429 and 503."""
         if self._client is None:
             raise GroqClientError("Groq API key is not configured")
 
         schema = json.dumps(
-            GeminiAdvicePayload.model_json_schema(), separators=(",", ":")
+            AdvicePayload.model_json_schema(), separators=(",", ":")
         )
         body = {
             "model": self._settings.groq_model,
@@ -146,7 +146,7 @@ class GroqAdviceClient:
             raise GroqClientError("Groq API call failed (network error)") from exc
 
     @staticmethod
-    def _parse_payload(response: httpx.Response) -> GeminiAdvicePayload:
+    def _parse_payload(response: httpx.Response) -> AdvicePayload:
         """Extract and validate the JSON advice payload from a chat completion."""
         try:
             content = response.json()["choices"][0]["message"]["content"]
@@ -157,7 +157,7 @@ class GroqAdviceClient:
             raise GroqClientError("Groq returned empty response")
 
         try:
-            return GeminiAdvicePayload.model_validate_json(content)
+            return AdvicePayload.model_validate_json(content)
         except ValidationError as exc:
             logger.warning("Groq response failed schema validation: %s", exc)
             raise GroqClientError("Groq response failed schema validation") from exc

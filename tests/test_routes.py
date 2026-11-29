@@ -12,7 +12,7 @@ from app.clients.gemini import GeminiAdviceClient
 from app.clients.open_meteo import ExternalServiceError
 from app.config import MEDICAL_DISCLAIMER, Settings
 from app.main import create_app
-from app.models.schemas import GeminiAdvicePayload
+from app.models.schemas import AdvicePayload
 
 
 @pytest_asyncio.fixture
@@ -20,7 +20,7 @@ async def client_with_mocks(
     test_settings: Settings,
     sample_geocode_payload: dict[str, Any],
     sample_open_meteo_aqi_payload: dict[str, Any],
-    sample_gemini_payload: GeminiAdvicePayload,
+    sample_gemini_payload: AdvicePayload,
 ) -> AsyncIterator[tuple[httpx.AsyncClient, Any]]:
     """Create an isolated FastAPI app with lifespan started and external clients mocked."""
     app = create_app(custom_settings=test_settings)

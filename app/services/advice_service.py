@@ -16,7 +16,7 @@ from app.models.schemas import (
     CommuteMode,
     CookingFuel,
     DailyRoutineItem,
-    GeminiAdvicePayload,
+    AdvicePayload,
     HouseholdProfile,
     SustainableAlternativeTip,
 )
@@ -51,7 +51,7 @@ def build_advice_cache_key(category: AQICategory, profile: HouseholdProfile) -> 
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def build_gemini_prompt(
+def build_advice_prompt(
     air_quality: AirQualityResponse,
     location_name: str,
     profile: HouseholdProfile,
@@ -93,7 +93,7 @@ def build_gemini_prompt(
 
 def build_fallback_advice(
     air_quality: AirQualityResponse, profile: HouseholdProfile
-) -> GeminiAdvicePayload:
+) -> AdvicePayload:
     """Generate deterministic rule-based advice tailored to AQI category and profile."""
     category = air_quality.category
     best_window = air_quality.forecast_summary.best_window or "13:00–16:00"
@@ -134,7 +134,7 @@ def build_fallback_advice(
         ),
     }
 
-    return GeminiAdvicePayload(
+    return AdvicePayload(
         summary=summary_map[category],
         daily_routine=daily_routine,
         indoor_hacks=indoor_hacks,
@@ -371,7 +371,7 @@ class AdviceService:
         self,
         aqi_service: AQIService,
         primary_client: LLMClient,
-        advice_cache: TTLCache[tuple[GeminiAdvicePayload, str]],
+        advice_cache: TTLCache[tuple[AdvicePayload, str]],
         secondary_client: LLMClient | None = None,
     ) -> None:
         """Initialize service with AQI service, primary/optional secondary LLM clients, and TTL cache.
@@ -406,7 +406,7 @@ class AdviceService:
                 disclaimer=MEDICAL_DISCLAIMER,
             )
 
-        prompt = build_gemini_prompt(air_quality, request.location_name, request.profile)
+        prompt = build_advice_prompt(air_quality, request.location_name, request.profile)
 
         for client, label in (
             (self._primary_client, _client_label(self._primary_client)),

@@ -19,7 +19,7 @@ from app.models.schemas import (
     AirQualityResponse,
     CommuteMode,
     CookingFuel,
-    GeminiAdvicePayload,
+    AdvicePayload,
     HouseholdProfile,
 )
 from app.services.advice_service import (
@@ -36,7 +36,7 @@ def test_fallback_advice_covers_all_categories(
     sample_air_quality_response: AirQualityResponse,
     sample_profile: HouseholdProfile,
 ) -> None:
-    """Deterministic fallback must produce valid GeminiAdvicePayload for every AQI category."""
+    """Deterministic fallback must produce valid AdvicePayload for every AQI category."""
     aqi_snapshot = sample_air_quality_response.model_copy(update={"category": category})
     profile = sample_profile.model_copy(
         update={
@@ -59,7 +59,7 @@ def test_fallback_advice_covers_all_categories(
 async def test_advice_service_gemini_success_and_caching(
     sample_air_quality_response: AirQualityResponse,
     sample_profile: HouseholdProfile,
-    sample_gemini_payload: GeminiAdvicePayload,
+    sample_gemini_payload: AdvicePayload,
 ) -> None:
     """AdviceService should return Gemini advice and cache by (AQI category + profile)."""
     mock_aqi = AsyncMock(spec=AQIService)
@@ -72,7 +72,7 @@ async def test_advice_service_gemini_success_and_caching(
     service = AdviceService(
         aqi_service=mock_aqi,
         primary_client=mock_gemini,
-        advice_cache=TTLCache[GeminiAdvicePayload](ttl_seconds=1800),
+        advice_cache=TTLCache[AdvicePayload](ttl_seconds=1800),
     )
 
     request = AdviceRequest(
@@ -124,7 +124,7 @@ async def test_advice_service_falls_back_on_bad_json_or_timeout(
     service = AdviceService(
         aqi_service=mock_aqi,
         primary_client=mock_gemini,
-        advice_cache=TTLCache[GeminiAdvicePayload](ttl_seconds=1800),
+        advice_cache=TTLCache[AdvicePayload](ttl_seconds=1800),
     )
 
     result = await service.get_advice(
@@ -197,7 +197,7 @@ async def test_gemini_client_retries_503_and_429_with_exponential_backoff(
     status_code: int,
     error_cls: type[genai_errors.APIError],
     test_settings: Settings,
-    sample_gemini_payload: GeminiAdvicePayload,
+    sample_gemini_payload: AdvicePayload,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """GeminiAdviceClient retries 503 and 429 up to 2 times (1s, 2s) and logs status code."""
@@ -264,7 +264,7 @@ async def test_gemini_client_never_retries_non_retryable_errors(
 @pytest.mark.asyncio
 async def test_gemini_client_uses_fallback_model_when_primary_keeps_failing(
     test_settings: Settings,
-    sample_gemini_payload: GeminiAdvicePayload,
+    sample_gemini_payload: AdvicePayload,
 ) -> None:
     """When primary model exhausts retries on 503, optional GEMINI_FALLBACK_MODEL is tried."""
     settings = test_settings.model_copy(
@@ -334,7 +334,7 @@ def _make_mock_llm(name_fragment: str, is_configured: bool = True) -> AsyncMock:
 
         async def generate_structured_advice(
             self, system_instruction: str, prompt: str
-        ) -> GeminiAdvicePayload:
+        ) -> AdvicePayload:
             raise NotImplementedError
 
     # Give it a class name containing the fragment so _client_label works
@@ -348,7 +348,7 @@ def _make_mock_llm(name_fragment: str, is_configured: bool = True) -> AsyncMock:
 async def test_provider_chain_primary_success_no_secondary_called(
     sample_air_quality_response: AirQualityResponse,
     sample_profile: HouseholdProfile,
-    sample_gemini_payload: GeminiAdvicePayload,
+    sample_gemini_payload: AdvicePayload,
 ) -> None:
     """When the primary (Groq-like) client succeeds, secondary is never called."""
     mock_aqi = AsyncMock(spec=AQIService)
@@ -364,7 +364,7 @@ async def test_provider_chain_primary_success_no_secondary_called(
         aqi_service=mock_aqi,
         primary_client=primary,
         secondary_client=secondary,
-        advice_cache=TTLCache[GeminiAdvicePayload](ttl_seconds=1800),
+        advice_cache=TTLCache[AdvicePayload](ttl_seconds=1800),
     )
 
     result = await service.get_advice(
@@ -381,7 +381,7 @@ async def test_provider_chain_primary_success_no_secondary_called(
 async def test_provider_chain_primary_fails_secondary_succeeds(
     sample_air_quality_response: AirQualityResponse,
     sample_profile: HouseholdProfile,
-    sample_gemini_payload: GeminiAdvicePayload,
+    sample_gemini_payload: AdvicePayload,
 ) -> None:
     """When primary raises LLMClientError, secondary is tried and its result is returned."""
     from app.clients.groq import GroqClientError
@@ -399,7 +399,7 @@ async def test_provider_chain_primary_fails_secondary_succeeds(
         aqi_service=mock_aqi,
         primary_client=primary,
         secondary_client=secondary,
-        advice_cache=TTLCache[GeminiAdvicePayload](ttl_seconds=1800),
+        advice_cache=TTLCache[AdvicePayload](ttl_seconds=1800),
     )
 
     result = await service.get_advice(
@@ -434,7 +434,7 @@ async def test_provider_chain_both_fail_uses_rule_based(
         aqi_service=mock_aqi,
         primary_client=primary,
         secondary_client=secondary,
-        advice_cache=TTLCache[GeminiAdvicePayload](ttl_seconds=1800),
+        advice_cache=TTLCache[AdvicePayload](ttl_seconds=1800),
     )
 
     result = await service.get_advice(
@@ -465,7 +465,7 @@ async def test_provider_chain_no_secondary_falls_back_on_primary_error(
         aqi_service=mock_aqi,
         primary_client=primary,
         secondary_client=None,
-        advice_cache=TTLCache[GeminiAdvicePayload](ttl_seconds=1800),
+        advice_cache=TTLCache[AdvicePayload](ttl_seconds=1800),
     )
 
     result = await service.get_advice(

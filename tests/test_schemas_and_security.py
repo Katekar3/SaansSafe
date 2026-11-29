@@ -7,7 +7,7 @@ from app.models.schemas import (
     AdviceRequest,
     CommuteMode,
     CookingFuel,
-    GeminiAdvicePayload,
+    AdvicePayload,
     HouseholdProfile,
 )
 from app.security import sanitize_prompt_text
@@ -63,9 +63,9 @@ def test_sanitize_prompt_text_handles_empty_or_control_only_input() -> None:
 
 
 def test_gemini_payload_requires_minimum_items() -> None:
-    """GeminiAdvicePayload enforces minimum list lengths for all sections."""
+    """AdvicePayload enforces minimum list lengths for all sections."""
     with pytest.raises(ValidationError):
-        GeminiAdvicePayload.model_validate(
+        AdvicePayload.model_validate(
             {
                 "summary": "Short summary for test.",
                 "daily_routine": [],

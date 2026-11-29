@@ -11,7 +11,7 @@ from app.models.schemas import (
     CommuteMode,
     CookingFuel,
     ForecastSummary,
-    GeminiAdvicePayload,
+    AdvicePayload,
     HouseholdProfile,
     HourlyForecastPoint,
     Pollutants,
@@ -142,9 +142,9 @@ def sample_profile() -> HouseholdProfile:
 
 
 @pytest.fixture
-def sample_gemini_payload() -> GeminiAdvicePayload:
-    """Return a valid structured GeminiAdvicePayload."""
-    return GeminiAdvicePayload.model_validate(
+def sample_gemini_payload() -> AdvicePayload:
+    """Return a valid structured AdvicePayload."""
+    return AdvicePayload.model_validate(
         {
             "summary": "Unhealthy winter smog today; protect sensitive lungs indoors and run HEPA filtration.",
             "daily_routine": [

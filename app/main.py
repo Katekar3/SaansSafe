@@ -24,7 +24,7 @@ from app.clients.open_meteo import ExternalServiceError, OpenMeteoClient
 from app.config import Settings, get_settings
 from app.models.schemas import (
     AirQualityResponse,
-    GeminiAdvicePayload,
+    AdvicePayload,
     GeocodeResponse,
     HealthResponse,
 )
@@ -111,7 +111,7 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
             ttl_seconds=settings.aqi_cache_ttl_seconds,
             max_entries=settings.cache_max_entries,
         )
-        advice_cache: TTLCache[tuple[GeminiAdvicePayload, str]] = TTLCache(
+        advice_cache: TTLCache[tuple[AdvicePayload, str]] = TTLCache(
             ttl_seconds=settings.advice_cache_ttl_seconds,
             max_entries=settings.cache_max_entries,
         )

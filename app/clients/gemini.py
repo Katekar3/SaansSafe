@@ -10,7 +10,7 @@ from google.genai import types
 from pydantic import ValidationError
 
 from app.config import Settings
-from app.models.schemas import GeminiAdvicePayload
+from app.models.schemas import AdvicePayload
 from app.clients.llm_interface import LLMClientError, LLMTimeoutError
 
 logger = logging.getLogger(__name__)
@@ -76,7 +76,7 @@ class GeminiAdviceClient:
 
     async def generate_structured_advice(
         self, system_instruction: str, prompt: str
-    ) -> GeminiAdvicePayload:
+    ) -> AdvicePayload:
         """Request structured JSON advice from Gemini with retries and fallback model."""
         if self._client is None:
             raise GeminiClientError("Gemini API key is not configured")
@@ -84,7 +84,7 @@ class GeminiAdviceClient:
         config = types.GenerateContentConfig(
             system_instruction=system_instruction,
             response_mime_type="application/json",
-            response_json_schema=GeminiAdvicePayload.model_json_schema(),
+            response_json_schema=AdvicePayload.model_json_schema(),
             temperature=self._settings.gemini_temperature,
             max_output_tokens=self._settings.gemini_max_output_tokens,
         )
@@ -112,7 +112,7 @@ class GeminiAdviceClient:
         model_name: str,
         prompt: str,
         config: types.GenerateContentConfig,
-    ) -> GeminiAdvicePayload:
+    ) -> AdvicePayload:
         """Call generate_content for one model, retrying only 429 and 503 errors."""
         assert self._client is not None
         max_attempts = GEMINI_MAX_RETRIES + 1
@@ -175,7 +175,7 @@ class GeminiAdviceClient:
                 raise GeminiClientError("Gemini returned empty response")
 
             try:
-                return GeminiAdvicePayload.model_validate_json(raw_text)
+                return AdvicePayload.model_validate_json(raw_text)
             except ValidationError as exc:
                 logger.warning(
                     "Gemini response failed Pydantic validation on model=%s: %s",

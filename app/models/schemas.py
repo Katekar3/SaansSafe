@@ -187,7 +187,7 @@ class SustainableAlternativeTip(AdviceTip):
     focus_area: Literal["commute", "cooking", "habits"]
 
 
-class GeminiAdvicePayload(BaseModel):
+class AdvicePayload(BaseModel):
     """Strict structured JSON schema expected from Gemini."""
 
     model_config = ConfigDict(extra="forbid")
@@ -200,7 +200,7 @@ class GeminiAdvicePayload(BaseModel):
     )
 
 
-class AdviceResponse(GeminiAdvicePayload):
+class AdviceResponse(AdvicePayload):
     """Complete advice response returned to the client."""
 
     model_config = ConfigDict(extra="forbid")
