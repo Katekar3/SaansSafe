@@ -49,6 +49,8 @@ def _extract_http_status_code(exc: Exception) -> int | None:
 class GeminiAdviceClient:
     """Wrapper around google.genai.Client for structured JSON advice generation."""
 
+    name: Final[str] = "gemini"
+
     def __init__(self, settings: Settings) -> None:
         """Initialize the Gemini SDK client if GEMINI_API_KEY is configured."""
         self._settings = settings

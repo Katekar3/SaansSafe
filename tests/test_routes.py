@@ -31,6 +31,7 @@ async def client_with_mocks(
         app.state.aqi_service._client = open_meteo_mock
 
         llm_mock = AsyncMock(spec=GeminiAdviceClient)
+        llm_mock.name = "gemini"
         llm_mock.is_configured = True
         llm_mock.generate_structured_advice.return_value = sample_gemini_payload
         app.state.advice_service._primary_client = llm_mock

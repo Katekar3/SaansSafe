@@ -43,6 +43,8 @@ class GroqTimeoutError(GroqClientError, LLMTimeoutError):
 class GroqAdviceClient:
     """Wrapper around the Groq chat completions API for structured JSON advice."""
 
+    name: Final[str] = "groq"
+
     def __init__(
         self, settings: Settings, http_client: httpx.AsyncClient | None = None
     ) -> None:

@@ -66,6 +66,7 @@ async def test_advice_service_gemini_success_and_caching(
     mock_aqi.get_air_quality.return_value = sample_air_quality_response
 
     mock_gemini = AsyncMock(spec=GeminiAdviceClient)
+    mock_gemini.name = "gemini"
     mock_gemini.is_configured = True
     mock_gemini.generate_structured_advice.return_value = sample_gemini_payload
 
@@ -118,6 +119,7 @@ async def test_advice_service_falls_back_on_bad_json_or_timeout(
     mock_aqi.get_air_quality.return_value = sample_air_quality_response
 
     mock_gemini = AsyncMock(spec=GeminiAdviceClient)
+    mock_gemini.name = "gemini"
     mock_gemini.is_configured = True
     mock_gemini.generate_structured_advice.side_effect = gemini_exception
 
@@ -340,6 +342,7 @@ def _make_mock_llm(name_fragment: str, is_configured: bool = True) -> AsyncMock:
     # Give it a class name containing the fragment so _client_label works
     _Fake.__name__ = f"{name_fragment.capitalize()}AdviceClient"
     mock = AsyncMock(spec=_Fake)
+    mock.name = name_fragment
     mock.is_configured = is_configured
     return mock
 

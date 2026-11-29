@@ -408,14 +408,12 @@ class AdviceService:
 
         prompt = build_advice_prompt(air_quality, request.location_name, request.profile)
 
-        for client, label in (
-            (self._primary_client, _client_label(self._primary_client)),
-            *(
-                [(self._secondary_client, _client_label(self._secondary_client))]
-                if self._secondary_client is not None
-                else []
-            ),
-        ):
+        clients = [self._primary_client]
+        if self._secondary_client is not None:
+            clients.append(self._secondary_client)
+
+        for client in clients:
+            label = client.name
             if not client.is_configured:
                 continue
             try:
@@ -447,13 +445,4 @@ class AdviceService:
         )
 
 
-def _client_label(client: LLMClient) -> str:  # type: ignore[return]
-    """Return a source label string for the AdviceResponse based on client type."""
-    # Avoid importing concrete classes here to keep advice_service provider-agnostic.
-    # We rely on the class name as a convention.
-    name = client.__class__.__name__.lower()
-    if "groq" in name:
-        return "groq"
-    if "gemini" in name:
-        return "gemini"
-    return "gemini"  # safe default matching the Literal
+
