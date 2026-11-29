@@ -132,6 +132,7 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         application.state.http_client = http_client
         application.state.gemini_client = gemini_client
         application.state.groq_client = groq_client
+        application.state.primary_llm = primary_llm
         application.state.rate_limiter = RateLimiter(
             max_requests=settings.rate_limit_requests,
             window_seconds=settings.rate_limit_window_seconds,
@@ -212,7 +213,7 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         """Return concise validation errors without internal stack details."""
         logger.info("Request validation failed on %s: %s", request.url.path, exc.errors())
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=422,
             content={"detail": "Invalid request parameters. Please check your inputs."},
         )
 
@@ -246,11 +247,14 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
     async def health_check(request: Request) -> HealthResponse:
         """Cloud Run readiness and liveness probe endpoint."""
         gemini_client: GeminiAdviceClient = request.app.state.gemini_client
+        primary_llm: LLMClient = request.app.state.primary_llm
         return HealthResponse(
             status="ok",
             app=settings.app_name,
             version=settings.app_version,
             gemini_configured=gemini_client.is_configured,
+            llm_provider=settings.llm_provider,
+            llm_configured=primary_llm.is_configured,
             timestamp=datetime.now(UTC).isoformat(),
         )
 

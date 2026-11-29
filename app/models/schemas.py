@@ -221,4 +221,6 @@ class HealthResponse(BaseModel):
     app: str
     version: str
     gemini_configured: bool
+    llm_provider: Literal["groq", "gemini"] = "groq"
+    llm_configured: bool = False
     timestamp: str

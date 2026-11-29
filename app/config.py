@@ -74,7 +74,7 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    app_name: str = "Urban Air Quality Assistant"
+    app_name: str = "SaansSafe"
     app_version: str = "1.0.0"
     environment: Literal["development", "production", "test"] = "production"
     log_level: str = "INFO"
