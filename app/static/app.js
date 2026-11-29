@@ -44,6 +44,7 @@ const els = {
   adviceBtn: document.getElementById("advice-btn"),
   profileLocationNote: document.getElementById("profile-location-note"),
   adviceSection: document.getElementById("advice-section"),
+  adviceHeading: document.getElementById("advice-heading"),
   adviceSummary: document.getElementById("advice-summary"),
   adviceSourcePill: document.getElementById("advice-source-pill"),
   routineList: document.getElementById("routine-list"),
@@ -410,7 +411,7 @@ async function selectLocation(location) {
   }
 }
 
-async function requestAdvice() {
+async function requestAdvice({ moveFocus = false } = {}) {
   if (!state.location) {
     setError("Please select a city or use your current location first.");
     return;
@@ -445,6 +446,9 @@ async function requestAdvice() {
     }
     renderAdvice(advice);
     setStatus(`Plan ready for ${state.location.label}.`);
+    if (moveFocus) {
+      els.adviceHeading.focus();
+    }
   } catch (err) {
     if (isAbortError(err) || state.adviceController !== controller) {
       return;
@@ -534,5 +538,5 @@ els.profileForm.addEventListener("submit", async (event) => {
   if (state.adviceInFlight || els.adviceBtn.disabled) {
     return;
   }
-  await requestAdvice();
+  await requestAdvice({ moveFocus: true });
 });
