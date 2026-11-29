@@ -82,6 +82,7 @@ class GeminiAdviceClient:
         """Request structured JSON advice from Gemini with retries and fallback model."""
         if self._client is None:
             raise GeminiClientError("Gemini API key is not configured")
+        client = self._client
 
         config = types.GenerateContentConfig(
             system_instruction=system_instruction,
@@ -91,12 +92,12 @@ class GeminiAdviceClient:
             max_output_tokens=self._settings.gemini_max_output_tokens,
         )
 
-        last_error: GeminiClientError | None = None
+        last_error = GeminiClientError("No Gemini model configured")
         candidate_models = self._candidate_models()
 
         for index, model_name in enumerate(candidate_models):
             try:
-                return await self._generate_with_retries(model_name, prompt, config)
+                return await self._generate_with_retries(client, model_name, prompt, config)
             except GeminiClientError as exc:
                 last_error = exc
                 if index < len(candidate_models) - 1:
@@ -106,23 +107,22 @@ class GeminiAdviceClient:
                         candidate_models[index + 1],
                     )
 
-        assert last_error is not None
         raise last_error
 
     async def _generate_with_retries(
         self,
+        client: genai.Client,
         model_name: str,
         prompt: str,
         config: types.GenerateContentConfig,
     ) -> AdvicePayload:
         """Call generate_content for one model, retrying only 429 and 503 errors."""
-        assert self._client is not None
         max_attempts = GEMINI_MAX_RETRIES + 1
 
         for attempt in range(max_attempts):
             try:
                 response = await asyncio.wait_for(
-                    self._client.aio.models.generate_content(
+                    client.aio.models.generate_content(
                         model=model_name,
                         contents=prompt,
                         config=config,

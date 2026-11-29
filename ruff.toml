@@ -1,0 +1,10 @@
+line-length = 100
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "S", "BLE", "C90", "PLR0912", "PLR0915"]
+
+[lint.per-file-ignores]
+"tests/*" = ["S101"]
+"app/config.py" = ["E501"]
+"app/services/fallback_advice.py" = ["E501"]

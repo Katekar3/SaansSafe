@@ -14,7 +14,8 @@ SYSTEM_INSTRUCTION: Final[str] = (
     "3. Keep every impact field honest and clearly framed as an estimate or typical range "
     "(for example: 'Estimated 30-60% lower indoor PM2.5 when windows stay closed and HEPA runs').\n"
     "4. Tailor daily_routine time windows to the 24-hour forecast, indoor_hacks to the household "
-    "vulnerabilities and air purifier status, and sustainable_alternatives to commute_mode and cooking_fuel."
+    "vulnerabilities and air purifier status, and sustainable_alternatives to "
+    "commute_mode and cooking_fuel."
 )
 
 
@@ -49,7 +50,8 @@ def build_advice_prompt(
         f"- NO2: {pollutants.no2} ug/m3\n"
         f"- O3: {pollutants.o3} ug/m3\n"
         f"- Next 24h forecast: peak AQI {forecast.peak_aqi} around {forecast.peak_time}, "
-        f"lowest AQI {forecast.lowest_aqi}, best outdoor/ventilation window {forecast.best_window}, "
+        f"lowest AQI {forecast.lowest_aqi}, best outdoor/ventilation window "
+        f"{forecast.best_window}, "
         f"trend: {forecast.trend}\n\n"
         "Household Profile:\n"
         f"- Sensitive household members: {_describe_vulnerabilities(profile)}\n"

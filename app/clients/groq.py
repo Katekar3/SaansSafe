@@ -77,6 +77,7 @@ class GroqAdviceClient:
         """Request structured JSON advice from Groq, retrying only 429 and 503."""
         if self._client is None:
             raise GroqClientError("Groq API key is not configured")
+        client = self._client
 
         schema = json.dumps(
             AdvicePayload.model_json_schema(), separators=(",", ":")
@@ -99,7 +100,7 @@ class GroqAdviceClient:
         headers = {"Authorization": f"Bearer {self._api_key}"}
 
         for attempt in range(GROQ_MAX_RETRIES + 1):
-            response = await self._post(body, headers)
+            response = await self._post(client, body, headers)
             status = response.status_code
 
             if status in RETRYABLE_GROQ_STATUS_CODES and attempt < GROQ_MAX_RETRIES:
@@ -129,12 +130,14 @@ class GroqAdviceClient:
         raise GroqClientError("Groq API call failed after retries")
 
     async def _post(
-        self, body: dict[str, object], headers: dict[str, str]
+        self,
+        client: httpx.AsyncClient,
+        body: dict[str, object],
+        headers: dict[str, str],
     ) -> httpx.Response:
         """POST to Groq, translating transport errors into client errors."""
-        assert self._client is not None
         try:
-            return await self._client.post(
+            return await client.post(
                 GROQ_CHAT_COMPLETIONS_URL, json=body, headers=headers
             )
         except httpx.TimeoutException as exc:
